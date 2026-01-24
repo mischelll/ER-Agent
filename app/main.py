@@ -11,11 +11,7 @@ async def run():
     agent = build_agent()
 
     state = await agent.ainvoke(
-        {"messages": ["My email is dev@example.com"],
-         "authenticated": False,
-         "question": None,
-         "answer": None
-         },
+        {"messages": ["My email is dev@example.com"]},
         config={"configurable": {"thread_id": "demo"}},
     )
 
