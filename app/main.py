@@ -10,23 +10,15 @@ load_dotenv()
 async def run():
     agent = build_agent()
 
-    # Initial user message
     state = await agent.ainvoke(
         {
             "messages": [
-                "My email is dev@example.com"
+                {
+                    "role": "user",
+                    "content": "My email is dev@example.com. Please answer this technical question: Explain JVM garbage collectors.",
+                }
             ]
         }
-    )
-
-    # Step 2: ask the technical question
-    state = await agent.ainvoke(
-        {
-            "messages": [
-                "Explain JVM garbage collectors."
-            ]
-        },
-        state=state,
     )
 
     print("\n=== FINAL ANSWER ===\n")
