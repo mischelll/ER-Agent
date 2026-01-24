@@ -47,6 +47,7 @@ def set_question(question: str, runtime: ToolRuntime) -> Command:
     return Command(
         update={
             "question": question,
+            "answer": None,
             "phase": "answer",
             "messages": [
                 ToolMessage(
@@ -85,6 +86,7 @@ def make_parse_tool(llm):
             update={
                 "email": email,
                 "question": question,
+                "answer": None if question else None,
                 "messages": [
                     ToolMessage(
                         content=f"Parsed intent. email={email!r}, question={question!r}",

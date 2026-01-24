@@ -1,11 +1,13 @@
-from typing import Optional, Literal
+from typing import Optional, Literal, Annotated
 
 from langchain.agents import AgentState
 
+def reduce_overwrite(left, right):
+    return right
 
 class ResearchState(AgentState):
     authenticated: bool
-    question: Optional[str]
-    answer: Optional[str]
+    question: Annotated[Optional[str], reduce_overwrite]
+    answer: Annotated[Optional[str], reduce_overwrite]
     phase: Literal["auth", "question", "answer"]
-    email: Optional[str]
+    email: Annotated[Optional[str], reduce_overwrite]

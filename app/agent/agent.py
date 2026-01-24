@@ -79,7 +79,7 @@ def build_agent():
 
             else:
                 # Phase 4: Done
-                tools = []
+                tools = [parse_tool, set_question]
 
         request = request.override(tools=tools)
         return await handler(request)
