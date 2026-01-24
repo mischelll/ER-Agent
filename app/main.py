@@ -11,12 +11,12 @@ async def run():
     agent = build_agent()
 
     state = await agent.ainvoke(
-        {"messages": ["My email is dev@example.com"]},
+        {"messages": ["My email is dev@example.com. Explain JVM garbage collectors."]},
         config={"configurable": {"thread_id": "demo"}},
     )
-
+    print(state.get("answer"))
     state = await agent.ainvoke(
-        {"messages": ["Explain JVM garbage collectors."]},
+        {"messages": ["Explain Shenandoah vs ZGC"]},
         config={"configurable": {"thread_id": "demo"}},
     )
 

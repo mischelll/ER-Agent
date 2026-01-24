@@ -1,0 +1,36 @@
+from typing import Optional
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+from app.agent.agent import build_agent
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = FastAPI(title="Engineering Research Agent")
+agent = build_agent()
+
+
+class ChatRequest(BaseModel):
+    message: str
+    thread_id: str
+
+
+class ChatResponse(BaseModel):
+    answer: Optional[str]
+    authenticated: bool
+    question: Optional[str]
+
+
+@app.post("/chat")
+async def chat(request: ChatRequest) -> ChatResponse:
+    state = await agent.ainvoke(
+        {"messages": [request.message]},
+        config={"configurable": {"thread_id": request.thread_id}},
+    )
+    return ChatResponse(
+        answer=state.get("answer"),
+        authenticated=state.get("authenticated", False),
+        question=state.get("question"),
+    )
