@@ -11,14 +11,17 @@ async def run():
     agent = build_agent()
 
     state = await agent.ainvoke(
-        {
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "My email is dev@example.com. Please answer this technical question: Explain JVM garbage collectors.",
-                }
-            ]
-        }
+        {"messages": ["My email is dev@example.com"],
+         "authenticated": False,
+         "question": None,
+         "answer": None
+         },
+        config={"configurable": {"thread_id": "demo"}},
+    )
+
+    state = await agent.ainvoke(
+        {"messages": ["Explain JVM garbage collectors."]},
+        config={"configurable": {"thread_id": "demo"}},
     )
 
     print("\n=== FINAL ANSWER ===\n")
