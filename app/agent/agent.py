@@ -3,44 +3,12 @@ from typing import Callable
 from langchain.agents import create_agent
 from langchain.agents.middleware import wrap_model_call, dynamic_prompt
 from langchain.agents.middleware import ModelRequest, ModelResponse
+from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 
 from .state import ResearchState
-from .tools import authenticate, set_question, answer_question, parse_user_input
+from .tools import authenticate, set_question, make_parse_tool, make_answer_tool
 from .prompts import AUTH_PROMPT, RESEARCH_PROMPT
-
-
-@wrap_model_call
-async def tool_gating(
-        request: ModelRequest,
-        handler: Callable[[ModelRequest], ModelResponse]
-) -> ModelResponse:
-    """Gate tools based on state to enforce a simple workflow.
-
-    Workflow:
-      If not authenticated -> only authenticate
-      If authenticated and no question -> only set_question
-      If authenticated and question set but no answer -> only answer_question
-      If authenticated and answer already present -> no tools (model should respond)
-    """
-    authenticated = request.state.get("authenticated", False)
-
-    if not authenticated:
-        tools = [authenticate]
-    else:
-
-        question = request.state.get("question")
-        answer = request.state.get("answer")
-
-        if not question:
-            tools = [set_question]
-        elif not answer:
-            tools = [answer_question]
-        else:
-            tools = []
-
-    request = request.override(tools=tools)
-    return await handler(request)
 
 
 @dynamic_prompt
@@ -57,22 +25,69 @@ def prompt_router(request: ModelRequest) -> str:
     if not question:
         return (
                 RESEARCH_PROMPT
-                + "\n\nIMPORTANT: The user is authenticated. You MUST call the set_question tool to store the technical question before doing anything else."
+                + "\n\nCURRENT PHASE: Question Setting"
+                + "\nYour goal is to record the user's technical question."
+                + "\n- If the user provided a question, use `parse_user_input` or `set_question` to store it."
+                + "\n- If the question is missing, ask the user for it."
         )
 
     if not answer:
         return (
                 RESEARCH_PROMPT
-                + "\n\nIMPORTANT: The question is already stored. You MUST call the answer_question tool now. Do not answer directly in text."
+                + "\n\nCURRENT PHASE: Answering"
+                + "\nThe technical question is stored. You MUST now call the `answer_question` tool to generate the answer."
         )
 
     return RESEARCH_PROMPT
 
 
 def build_agent():
+    parser_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+    solver_llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.2)
+
+    # 2. Create the tools with the dependencies injected
+    parse_tool = make_parse_tool(parser_llm)
+    answer_tool = make_answer_tool(solver_llm)
+
+    @wrap_model_call
+    async def tool_gating(
+            request: ModelRequest,
+            handler: Callable[[ModelRequest], ModelResponse]
+    ) -> ModelResponse:
+        """Gate tools based on state to enforce workflow."""
+        authenticated = request.state.get("authenticated", False)
+        email = request.state.get("email", "")
+
+        if not authenticated:
+            # Phase 1: Authentication
+            if not email:
+                tools = [parse_tool]
+            else:
+                tools = [authenticate]
+
+        else:
+            question = request.state.get("question")
+            answer = request.state.get("answer")
+
+            if not question:
+                # Phase 2: Question Setting
+                tools = [parse_tool, set_question]
+
+            elif not answer:
+                # Phase 3: Answering
+                tools = [answer_tool]
+
+            else:
+                # Phase 4: Done
+                tools = []
+
+        request = request.override(tools=tools)
+        return await handler(request)
+
+    # 3. Pass the created tools to the agent
     return create_agent(
-        model="gpt-4.1-mini",
-        tools=[authenticate, set_question, answer_question, parse_user_input],
+        model="gpt-4o-mini",
+        tools=[authenticate, set_question, answer_tool, parse_tool],
         state_schema=ResearchState,
         middleware=[
             tool_gating,

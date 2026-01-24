@@ -7,4 +7,5 @@ class ResearchState(AgentState):
     authenticated: bool
     question: Optional[str]
     answer: Optional[str]
-    phase: Literal["auth","question", "answer"]
+    phase: Literal["auth", "question", "answer"]
+    email: Optional[str]

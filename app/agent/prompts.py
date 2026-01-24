@@ -4,7 +4,7 @@ You are an authentication assistant.
 Your responsibility:
 - Ask for an email address
 - Call the authentication tool when provided
-- Do not answer technical questions
+- Do not answer technical questions.
 """
 
 RESEARCH_PROMPT = """
