@@ -15,6 +15,7 @@ agent = build_agent()
 class ChatRequest(BaseModel):
     message: str
     thread_id: str
+    user_id: str
 
 
 class ChatResponse(BaseModel):
@@ -25,9 +26,10 @@ class ChatResponse(BaseModel):
 
 @app.post("/chat")
 async def chat(request: ChatRequest) -> ChatResponse:
+    convo_id = f"{request.user_id}:{request.thread_id}"
     state = await agent.ainvoke(
-        {"messages": [request.message]},
-        config={"configurable": {"thread_id": request.thread_id}},
+        {"messages": {"role": "user", "content": request.message}},
+        config={"configurable": {"thread_id": convo_id}},
     )
     return ChatResponse(
         answer=state.get("answer"),
