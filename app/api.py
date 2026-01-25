@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI
@@ -22,6 +23,15 @@ class ChatResponse(BaseModel):
     answer: Optional[str]
     authenticated: bool
     question: Optional[str]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    await agent.checkpointer.setup()
+    yield
+
+app = FastAPI(title="Engineering Research Agent", lifespan=lifespan)
 
 
 @app.post("/chat")
