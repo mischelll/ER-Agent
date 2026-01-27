@@ -2,7 +2,6 @@ import json
 
 from langchain.messages import ToolMessage
 from langchain.tools import tool, ToolRuntime
-from langchain_openai import ChatOpenAI
 from langgraph.types import Command
 
 
@@ -34,24 +33,6 @@ def authenticate(runtime: ToolRuntime) -> Command:
             "messages": [
                 ToolMessage(
                     content=f"You are now authenticated: {email}.",
-                    tool_call_id=runtime.tool_call_id,
-                )
-            ],
-        }
-    )
-
-
-@tool
-def set_question(question: str, runtime: ToolRuntime) -> Command:
-    """Store the technical question into state."""
-    return Command(
-        update={
-            "question": question,
-            "answer": None,
-            "phase": "answer",
-            "messages": [
-                ToolMessage(
-                    content=f"Question stored: {question}",
                     tool_call_id=runtime.tool_call_id,
                 )
             ],
@@ -97,29 +78,3 @@ def make_parse_tool(llm):
         )
 
     return parse_user_input
-
-
-def make_answer_tool(llm):
-    """Factory to create the answer tool with an injected LLM."""
-
-    @tool
-    def answer_question(runtime: ToolRuntime) -> Command:
-        """Answer the technical engineering question stored in state using an LLM."""
-        question = runtime.state.get("question")
-        if not question:
-            raise ValueError("No question found in state")
-
-        response = llm.invoke(question)
-        return Command(
-            update={
-                "answer": response.content,
-                "messages": [
-                    ToolMessage(
-                        content="Answer generated.",
-                        tool_call_id=runtime.tool_call_id,
-                    )
-                ],
-            }
-        )
-
-    return answer_question
