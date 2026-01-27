@@ -1,11 +1,10 @@
 from typing import Callable
 
-import aiosqlite
 from langchain.agents import create_agent
 from langchain.agents.middleware import wrap_model_call, dynamic_prompt
 from langchain.agents.middleware import ModelRequest, ModelResponse
 from langchain_openai import ChatOpenAI
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from langgraph.checkpoint.memory import InMemorySaver
 
 from .state import ResearchState
 from .tools import authenticate, set_question, make_parse_tool, make_answer_tool
@@ -86,7 +85,6 @@ def build_agent():
         return await handler(request)
 
     # 3. Pass the created tools to the agent
-    saver = AsyncSqliteSaver(conn=aiosqlite.connect("er_agent_state.db"))
     return create_agent(
         model="gpt-4o-mini",
         tools=[authenticate, set_question, answer_tool, parse_tool],
@@ -95,5 +93,5 @@ def build_agent():
             tool_gating,
             prompt_router
         ],
-        checkpointer=saver,
+        checkpointer=InMemorySaver(),
     )

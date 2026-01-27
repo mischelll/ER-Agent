@@ -1,4 +1,3 @@
-from contextlib import asynccontextmanager
 from typing import Optional
 
 from fastapi import FastAPI
@@ -8,8 +7,6 @@ from app.agent.agent import build_agent
 from dotenv import load_dotenv
 
 load_dotenv()
-
-app = FastAPI(title="Engineering Research Agent")
 agent = build_agent()
 
 
@@ -24,14 +21,7 @@ class ChatResponse(BaseModel):
     authenticated: bool
     question: Optional[str]
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-
-    await agent.checkpointer.setup()
-    yield
-
-app = FastAPI(title="Engineering Research Agent", lifespan=lifespan)
+app = FastAPI(title="Engineering Research Agent")
 
 
 @app.post("/chat")

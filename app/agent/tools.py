@@ -2,7 +2,6 @@ import json
 
 from langchain.messages import ToolMessage
 from langchain.tools import tool, ToolRuntime
-from langchain_openai import ChatOpenAI
 from langgraph.types import Command
 
 
@@ -121,5 +120,6 @@ def make_answer_tool(llm):
                 ],
             }
         )
+
 
     return answer_question
