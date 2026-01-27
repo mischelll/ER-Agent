@@ -1,6 +1,7 @@
 from typing import Optional
 
 from fastapi import FastAPI
+from langchain_core.messages import HumanMessage, AIMessage
 from pydantic import BaseModel
 
 from app.agent.agent import build_agent
@@ -19,7 +20,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: Optional[str]
     authenticated: bool
-    question: Optional[str]
+
 
 app = FastAPI(title="Engineering Research Agent")
 
@@ -28,11 +29,16 @@ app = FastAPI(title="Engineering Research Agent")
 async def chat(request: ChatRequest) -> ChatResponse:
     convo_id = f"{request.user_id}:{request.thread_id}"
     state = await agent.ainvoke(
-        {"messages": {"role": "user", "content": request.message}},
+        {"messages": [HumanMessage(content=request.message)]},
         config={"configurable": {"thread_id": convo_id}},
     )
+
+    last_ai_message = next(
+        msg for msg in reversed(state["messages"])
+        if isinstance(msg, AIMessage)
+    )
+
     return ChatResponse(
-        answer=state.get("answer"),
-        authenticated=state.get("authenticated", False),
-        question=state.get("question"),
+        answer=last_ai_message.content,
+        authenticated=state.get("authenticated", False)
     )
